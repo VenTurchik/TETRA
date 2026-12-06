@@ -1,0 +1,33 @@
+# Python, виртуальные окружения и кэши
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Редакторы и ОС
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Сборка, машинный код УВМ и архивы
+/build/
+/dist/
+/output/
+*.bin
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.whl

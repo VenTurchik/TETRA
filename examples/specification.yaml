@@ -1,0 +1,8 @@
+- opcode: LOAD_CONST
+  operand: 138
+- opcode: LOAD
+  operand: 840
+- opcode: STORE
+  operand: 283
+- opcode: OR
+  operand: 421
