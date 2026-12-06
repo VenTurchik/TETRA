@@ -26,6 +26,7 @@ Thumbs.db
 /dist/
 /output/
 *.bin
+*.dump.json
 *.zip
 *.tar
 *.tar.gz
