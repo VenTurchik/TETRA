@@ -5,6 +5,11 @@ import yaml
 from .isa import Instruction, OpCode
 
 
+OPCODE_KEY = "opcode"
+OPERAND_KEY = "operand"
+REQUIRED_KEYS = frozenset({OPCODE_KEY, OPERAND_KEY})
+
+
 class Assembler:
     def parse(self, path: str | Path) -> list[Instruction]:
         with Path(path).open(encoding="utf-8-sig") as source:
@@ -16,12 +21,12 @@ class Assembler:
         for number, record in enumerate(data, start=1):
             if (
                 not isinstance(record, dict)
-                or set(record) != {"opcode", "operand"}
+                or set(record) != REQUIRED_KEYS
             ):
                 raise ValueError(
-                    f"Команда {number}: нужны поля opcode и operand"
+                    f"Команда {number}: нужны поля {OPCODE_KEY} и {OPERAND_KEY}"
                 )
-            mnemonic = record["opcode"]
+            mnemonic = record[OPCODE_KEY]
             if (
                 not isinstance(mnemonic, str)
                 or mnemonic not in OpCode.__members__
@@ -31,7 +36,7 @@ class Assembler:
                 )
             try:
                 instructions.append(
-                    Instruction(OpCode[mnemonic], record["operand"])
+                    Instruction(OpCode[mnemonic], record[OPERAND_KEY])
                 )
             except ValueError as exc:
                 raise ValueError(f"Команда {number}: {exc}") from exc
