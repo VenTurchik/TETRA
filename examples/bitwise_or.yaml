@@ -1,0 +1,14 @@
+- opcode: LOAD_CONST
+  operand: 10
+- opcode: STORE
+  operand: 0
+- opcode: LOAD_CONST
+  operand: 7
+- opcode: STORE
+  operand: 1
+- opcode: LOAD_CONST
+  operand: 12
+- opcode: OR
+  operand: 0
+- opcode: STORE
+  operand: 2

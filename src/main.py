@@ -9,11 +9,14 @@ from .stage1.assembler import Assembler
 from .stage1.isa import Instruction
 from .stage2.codec import Codec
 from .stage3.interpreter import Interpreter
+from .stage4.interpreter import ALUInterpreter
 
 
 STAGE_INTERMEDIATE = 1
 STAGE_BINARY = 2
 STAGE_EXECUTION = 3
+STAGE_ALU = 4
+INTERPRETERS = {STAGE_EXECUTION: Interpreter, STAGE_ALU: ALUInterpreter}
 DUMP_RANGE_FLAG = "--dump-range"
 TEST_FLAG = "--test"
 SAME_FILE_ERROR = "Исходный и выходной файлы должны различаться"
@@ -27,26 +30,28 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--stage", type=int, default=STAGE_BINARY,
-        choices=(STAGE_INTERMEDIATE, STAGE_BINARY, STAGE_EXECUTION),
-        help="1 — разбор, 2 — сборка (по умолчанию), 3 — исполнение",
+        choices=(STAGE_INTERMEDIATE, STAGE_BINARY, *INTERPRETERS),
+        help="1 — разбор, 2 — сборка, 3 — исполнение, 4 — исполнение с АЛУ",
     )
     parser.add_argument(
         TEST_FLAG, action="store_true", help="показать поля A и B или байты"
     )
     parser.add_argument(
         DUMP_RANGE_FLAG, type=int, nargs=2, metavar=("START", "END"),
-        help="границы дампа включительно (этап 3)",
+        help="границы дампа включительно (этапы 3 и 4)",
     )
     args = parser.parse_args(argv)
     if args.stage == STAGE_BINARY and args.output is None:
         parser.error("для этапа 2 укажи путь к бинарному файлу (output)")
-    if args.stage == STAGE_EXECUTION:
+    if args.stage in INTERPRETERS:
         if args.output is None or args.dump_range is None:
-            parser.error(f"для этапа 3 нужны output и {DUMP_RANGE_FLAG}")
+            parser.error(
+                f"для этапа {args.stage} нужны output и {DUMP_RANGE_FLAG}"
+            )
         if args.test:
             parser.error(f"{TEST_FLAG} используется только на этапах 1 и 2")
     elif args.dump_range is not None:
-        parser.error(f"{DUMP_RANGE_FLAG} используется только на этапе 3")
+        parser.error(f"{DUMP_RANGE_FLAG} используется на этапах 3 и 4")
     return args
 
 
@@ -80,9 +85,11 @@ def write_binary(
             print(", ".join(f"0x{byte:02X}" for byte in command))
 
 
-def execute_binary(source: Path, output: Path, start: int, end: int) -> None:
+def execute_binary(
+    interpreter: Interpreter, source: Path, output: Path, start: int, end: int
+) -> None:
     ensure_distinct_files(source, output)
-    memory = Interpreter().run(source.read_bytes())
+    memory = interpreter.run(source.read_bytes())
     dump = memory.dump(start, end)
     with output.open("w", encoding="utf-8") as target:
         json.dump(dump, target, indent=2)
@@ -93,8 +100,11 @@ def execute_binary(source: Path, output: Path, start: int, end: int) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
-        if args.stage == STAGE_EXECUTION:
-            execute_binary(args.source, args.output, *args.dump_range)
+        if args.stage in INTERPRETERS:
+            interpreter = INTERPRETERS[args.stage]()
+            execute_binary(
+                interpreter, args.source, args.output, *args.dump_range
+            )
         else:
             instructions = Assembler().parse(args.source)
             if args.stage == STAGE_INTERMEDIATE:
